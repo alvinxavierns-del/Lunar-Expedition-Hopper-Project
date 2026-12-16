@@ -1,25 +1,30 @@
 # Lunar Expedition Hopper
 
-## 1. Mission Scenarios
+This repository contains my individual engineering contributions
+to the Lunar Expedition Hopper project at JMU Würzburg.
 
-Five representative mission scenarios were established to support preliminary propulsion sizing and lunar surface logistics analysis.
+## WP1 – Mission Planning and Preliminary Technical Requirements
 
-| Trip | Mission | Distance (one way) | Round-trip frequency |
-| :---: | :--- | :---: | :--- |
-| 1 | Water transportation | 14 km | To be determined |
-| 2 | Regolith transportation | 2.5 km | Every two months |
-| 3 | Short-range exploration | 10 km | Monthly |
-| 4 | Long-range exploration | 45 km | Monthly |
-| 5 | Astronaut transportation | 14 km | Monthly |
+- [mission_scenarios.md](docs/mission_scenarios.md) — Research-based lunar mission scenarios, transportation distances, mission frequencies and their justification.
 
-### Research Basis and Mission Justification
+- [preliminary_calculations.md](docs/preliminary_calculations.md) — Preliminary delta-V estimation, propellant requirements, terrain elevation corrections and water transportation frequency calculations.
 
-The mission scenarios were developed through a review of lunar exploration studies, resource utilization concepts and proposed lunar infrastructure.
+- [propellant_calculator.py](propellant_calculator.py) — Python program for estimating main-engine propellant requirements and LOX/LH2 distribution using ballistic equations and the ideal rocket equation.
 
-| Trip | Research basis | Mission justification |
-| :---: | :--- | :--- |
-| 1 | Lunar In-Situ Resource Utilization studies | Water supply for crew consumption and ISRU-based propellant production. |
-| 2 | European Moon Rover System Pre-Phase A study | Regolith transportation for infrastructure construction, considering payload capacity and construction demand. |
-| 3 | ESA Strategy for Science at the Moon | Geological sample collection through short-range exploration. |
-| 4 | Exploring, Sampling, and Interpreting Lunar Volatiles in Polar Cold Traps | Collection of volatile-bearing samples from permanently shadowed regions. |
-| 5 | ISRU operational requirements (project assumption) | Astronaut transportation for inspection and maintenance of ISRU facilities. |
+## WP2 – Propulsion Subsystem Trade Study
+
+- [propulsion_subsystem_study.md](docs/propulsion_subsystem_study.md) — Summary of literature-based trade studies covering cryogenic tank geometry, material selection, pressure requirements, piping, valves, reference engines and propulsion cycle selection.
+
+## WP4 – Numerical Modelling and Simulation
+
+### Main Propulsion System
+
+- [main_propellant_model.md](docs/main_propellant_model.md) — Methodology for thrust-based propellant consumption, burn duration estimation and continuous vehicle mass updates.
+
+- [main_propellant_model.py](main_propellant_model.py) — Python implementation of time-dependent main propellant consumption, depletion safeguards, vehicle mass updates and individual LOX/LH2 tracking.
+
+### Reaction Control System (RCS)
+
+- [rcs_propellant_model.md](docs/rcs_propellant_model.md) — Analysis of historical Apollo 11 RCS consumption data, derivation of mission-phase propellant distribution and numerical calculation methodology.
+
+- [rcs_propellant_model.py](rcs_propellant_model.py) — Python implementation of RCS propellant estimation, phase-wise distribution and time-dependent consumption modelling.
