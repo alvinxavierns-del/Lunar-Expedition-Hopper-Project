@@ -2,178 +2,148 @@
 
 ## 1. Overview
 
-This document presents a summary of the mathematical
-modelling, numerical calculation methodology and simulator
-code review conducted for the Lunar Expedition Hopper
-propulsion subsystem.
+This document summarizes the main propellant consumption
+methodology developed for the Lunar Expedition Hopper
+simulation.
 
-The objective was to model time-dependent propellant
-consumption, vehicle mass variation and propulsion
-performance throughout powered flight.
+The initial simulation estimated the total propellant
+consumption using the ideal rocket equation.
 
-## 2. Review of the Initial Simulation Approach
-
-The initial simulator estimated the total propellant
-requirement using the ideal rocket equation.
-
-A time-dependent calculation approach was proposed to
-account for propellant consumption and changing vehicle
-mass throughout the engine burn.
-
-This allows updated vehicle mass values to be supplied
-to the trajectory and flight dynamics modules at each
+Since vehicle mass changes throughout powered flight,
+a time-dependent calculation approach was proposed to
+update propellant consumption and vehicle mass at each
 simulation time step.
 
-## 3. Module Scope
+## 2. Initial Propellant Requirement
 
-| Included calculations | External module responsibilities |
-| :--- | :--- |
-| Propellant mass flow | Trajectory coordinates |
-| Propellant consumed | Navigation |
-| Remaining propellant | Landing trajectory |
-| Vehicle mass variation | Mission range |
-| Thrust-to-weight ratio | Guidance |
-| Delta-V estimation | Flight dynamics |
-| Propulsion feasibility | Trajectory optimization |
+The required propellant mass is initially estimated
+using the ideal rocket equation.
 
-## 4. Burn Duration
+**m<sub>prop</sub> = m<sub>f</sub> × [exp(ΔV / (I<sub>sp</sub> × g<sub>0</sub>)) − 1]**
 
-For a constant selected thrust, burn duration can be
-estimated from the required total impulse.
+Where:
+
+- m_f: Final vehicle mass (kg).
+- ΔV: Required velocity change (m/s).
+- Isp: Engine specific impulse (s).
+- g₀: Standard gravitational acceleration (9.81 m/s²).
+
+This calculation establishes the initial propellant
+requirement but does not describe how the propellant
+is consumed throughout the flight.
+
+## 3. Time-Dependent Propellant Consumption
+
+### Step 1 – Determine the Burn Duration
+
+For a constant selected thrust, the burn duration is
+calculated from the required total impulse.
 
 **t<sub>burn</sub> = I<sub>req</sub> / T**
 
 Where:
 
 - I_req: Required total impulse (N·s).
-- T: Selected engine thrust (N).
-- t_burn: Burn duration (s).
+- T: Selected total engine thrust (N).
 
-## 5. Effective Engine Performance
+### Step 2 – Calculate Propellant Mass-Flow Rate
 
-Engine throttle and performance losses were considered
-in the preliminary propulsion model.
+The propellant mass-flow rate is calculated using
+the delivered engine thrust and specific impulse.
 
-**T<sub>eff</sub> = T × η<sub>throttle</sub>**
+**ṁ = T / (I<sub>sp</sub> × g<sub>0</sub>)**
 
-**I<sub>sp,eff</sub> = I<sub>sp</sub> × η<sub>loss</sub>**
+Standard Earth gravity is used because specific
+impulse in seconds is defined using standard gravity,
+regardless of the operating environment.
 
-The corresponding propellant mass-flow rate is:
+When engine thrust changes, the mass-flow rate is
+recalculated using the current delivered thrust.
 
-**ṁ = T<sub>eff</sub> / (I<sub>sp,eff</sub> × g<sub>0</sub>)**
+### Step 3 – Calculate Propellant Consumed per Time Step
 
-Standard gravitational acceleration is used in the
-specific impulse relationship, while lunar gravity
-is used for thrust-to-weight calculations.
-
-## 6. Time-Step Selection
-
-A baseline simulation time step of 0.1 seconds was
-adopted in the proposed model.
-
-The smaller time step was selected to provide smoother
-vehicle mass updates to the trajectory module.
-
-A larger time step of 1 second was considered for
-rapid preliminary calculations.
-
-## 7. Iterative Propellant and Vehicle Mass Updates
-
-Propellant consumed during each time step:
+A baseline time step of 0.1 seconds was adopted
+for the proposed numerical model.
 
 **Δm<sub>prop</sub> = ṁ × Δt**
 
+Substituting the mass-flow equation:
+
+**Δm<sub>prop</sub> = [T / (I<sub>sp</sub> × g<sub>0</sub>)] × Δt**
+
+This gives the propellant consumed during each
+simulation interval rather than the entire burn.
+
+During unpowered coast phases, main-engine thrust
+and propellant consumption are zero.
+
+### Step 4 – Check Available Propellant
+
+If the calculated propellant consumption exceeds
+the remaining propellant, consumption is limited
+to the available mass.
+
+The powered burn is terminated when the available
+propellant is depleted.
+
+### Step 5 – Update Propellant and Vehicle Mass
+
+Cumulative propellant consumed:
+
+**m<sub>used,i+1</sub> = m<sub>used,i</sub> + Δm<sub>prop</sub>**
+
 Remaining propellant:
 
-**m<sub>prop,i+1</sub> = m<sub>prop,i</sub> − Δm<sub>prop</sub>**
+**m<sub>remaining,i+1</sub> = m<sub>remaining,i</sub> − Δm<sub>prop</sub>**
 
 Updated vehicle mass:
 
-**m<sub>i+1</sub> = m<sub>i</sub> − Δm<sub>prop</sub>**
+**m<sub>vehicle,i+1</sub> = m<sub>vehicle,i</sub> − Δm<sub>prop</sub>**
 
-Updated lunar thrust-to-weight ratio:
+The updated vehicle mass is supplied to the
+trajectory module for the subsequent calculation.
 
-**TWR = T<sub>eff</sub> / (m<sub>current</sub> × g<sub>moon</sub>)**
+### Step 6 – Repeat the Calculation
 
-A propellant depletion safeguard limits the calculated
-consumption to the available propellant mass.
+The calculation is repeated at each simulation
+time step until the required burn duration is
+completed or the available propellant is depleted.
 
-## 8. Propulsion Calculation Logic
+## 4. Propellant Distribution
 
-1. Initialize vehicle and propellant mass.
-2. Calculate effective thrust and specific impulse.
-3. Calculate propellant mass-flow rate.
-4. Perform input validity and lift-off capability checks.
-5. Calculate propellant consumed during the time step.
-6. Apply propellant depletion safeguards.
-7. Update remaining propellant and vehicle mass.
-8. Recalculate thrust-to-weight ratio.
-9. Record time-dependent propulsion states.
-10. Supply updated mass to the trajectory module.
-11. Repeat until the burn ends or propellant is depleted.
+For the selected LOX/LH2 propulsion system, individual
+oxidizer and fuel consumption can be determined using
+the oxidizer-to-fuel mass ratio (O/F).
 
-## 9. Post-Burn Performance
+**Δm<sub>LOX</sub> = Δm<sub>prop</sub> × (O/F) / (1 + O/F)**
 
-The proposed module calculates the following parameters:
+**Δm<sub>LH2</sub> = Δm<sub>prop</sub> / (1 + O/F)**
 
-- Total propellant consumed.
-- Remaining propellant.
-- Final vehicle mass.
+This allows individual LOX and LH2 propellant
+consumption and remaining quantities to be tracked.
+
+## 5. Simulation Outputs
+
+- Cumulative main propellant consumed.
+- Remaining main propellant.
 - Vehicle mass variation.
-- Actual burn duration.
-- Average propellant mass-flow rate.
-- Initial and final thrust-to-weight ratio.
-- Exhaust velocity.
-- Ideal delta-V associated with the mass change.
+- Propellant mass-flow rate.
+- Time-dependent propellant consumption history.
 
-The ideal delta-V is calculated using:
+Separate LOX and LH2 consumption histories were
+also proposed during the simulator code review.
 
-**ΔV = I<sub>sp,eff</sub> × g<sub>0</sub> × ln(m<sub>0</sub> / m<sub>f</sub>)**
+## 6. Scope and Limitations
 
-## 10. Propulsion Feasibility Checks
+This document summarizes the propulsion calculation
+methodology and proposed improvements to the
+collaborative simulator.
 
-| Check | Purpose |
-| :--- | :--- |
-| Input validity | Ensure physically valid parameters |
-| Initial TWR > 1 | Verify vertical lift-off capability |
-| Propellant sufficiency | Verify completion of the required burn |
-| Minimum vehicle mass | Prevent non-physical mass reduction |
-| Delta-V sufficiency | Compare calculated and required delta-V, when available |
+Trajectory generation and guidance calculations
+are handled by separate simulation modules.
 
-These checks assess propulsion feasibility rather than
-guaranteeing complete mission success.
+## 7. Research Basis
 
-## 11. Simulation Outputs
-
-The module was designed to provide the following
-time-series datasets:
-
-- Vehicle mass versus time.
-- Propellant consumed versus time.
-- Remaining propellant versus time.
-- Propellant mass-flow rate versus time.
-- Thrust-to-weight ratio versus time.
-
-Separate LOX and LH2 propellant histories were also
-proposed during the simulator code review.
-
-## 12. Research Basis
-
-The preliminary modelling methodology was informed by:
-
-- NASA Glenn Research Center propulsion equations.
+- NASA Glenn Research Center – Rocket propulsion equations.
 - NASA LANDER simulation framework.
 - MIT BallisticHop model.
-
-## 13. Scope and Limitations
-
-This document summarizes the individual propulsion
-modelling contribution and proposed improvements to
-the collaborative lunar hopper simulator.
-
-It does not reproduce the complete simulator or claim
-independent development of the trajectory and guidance
-modules.
-
-The selected time step and simplified engine performance
-model require further numerical verification.
